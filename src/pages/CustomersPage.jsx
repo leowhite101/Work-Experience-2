@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import _ from 'lodash'
 import Badge from '../components/Badge'
@@ -26,17 +26,25 @@ export default function CustomersPage() {
   const [status, setStatus] = useState('all')
   const [sortKey, setSortKey] = useState('company')
   const [editing, setEditing] = useState(null)
+  const requestIdRef = useRef(0)
 
   async function load() {
+    const requestId = ++requestIdRef.current
     setLoading(true)
     setError(null)
     try {
       const data = await api.get('/api/customers')
-      setRows(data)
+      if (requestId === requestIdRef.current) {
+       setRows(data)
+      }
     } catch (err) {
-      setError(err.message)
+      if (requestId === requestIdRef.current) {
+        setError(err.message)
+      }
     } finally {
-      setLoading(false)
+      if (requestId === requestIdRef.current) {
+        setLoading(false)
+      }
     }
   }
 
@@ -117,7 +125,7 @@ export default function CustomersPage() {
         )}
       </div>
 
-      {editing && <PlanEditorDialog customer={editing} api={api} onClose={() => setEditing(null)} />}
+      {editing && <PlanEditorDialog customer={editing} api={api} onClose={() => setEditing(null)} onSaved={load} />}
     </div>
   )
 }
